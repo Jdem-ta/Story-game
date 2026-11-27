@@ -114,8 +114,8 @@ ol.rules{margin:0;padding-left:1.2rem;display:flex;flex-direction:column;gap:6px
 <div id="app"><p class="muted">Loading…</p></div>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const TOPICS=["The worst date I've ever been on","The most trouble I got into as a kid","My most embarrassing moment","The worst job I ever had","A vacation that went completely wrong","The time I got caught lying","My worst haircut ever","The weirdest thing I've ever eaten","The most awkward holiday dinner","My dumbest injury","A time I embarrassed my parents (or my kids)","The time I got really lost","The worst gift I ever got","The scariest thing that ever happened to me","My first car disaster","The time I almost got in big trouble with the law","My biggest school disaster","A time I was way too confident","The strangest stranger I ever met","The time I laughed at the worst moment"];
-const CORRECT=2, FOOLED=1, MAXLEN=30;
+const TOPICS=["Cops","School","Vacation","First job","Dating","Hospital","Holidays","Cars","Pets","Neighbors","Parties","Weddings","Sports","Food","Lies","Money","Road trips","Childhood","Injuries","Camping","Siblings","Halloween","Getting caught","Bad luck","Strangers","Drunk","Embarrassing","Concerts","Airports","Fights"];
+const CORRECT=2, FOOLED=1, MAXLEN=700;
 const PARAMS=new URLSearchParams(location.search);
 const TEST=PARAMS.has('test');
 const LSP=TEST?'t'+(PARAMS.get('as')||'')+'_':'';
@@ -418,19 +418,19 @@ function topBar(right){return`<div class="top"><div class="brand">Who<b>Told</b>
 function leaveBtn(){return`<button class="tiny ghost" data-act="leave">${S.leaveArm?'Tap again to leave':(S.mode==='local'?'Exit':'Leave')}</button>`}
 function errHtml(){return S.err?`<p class="err" role="alert">${esc(S.err)}</p>`:''}
 function rulesHtml(){return`<details class="card"><summary>How to play</summary><ol class="rules">
-<li>Everyone secretly enters 3 or 4 <b>true stories</b> from their own life, each as a one or two word topic (like <i>Vegas</i> or <i>Speeding ticket</i>).</li>
-<li>Each round, one topic is picked at random and shown with no name on it. Everyone locks in a guess for whose story it is.</li>
+<li>The host picks a one or two word topic, like <i>Cops</i> or <i>Vacation</i>. Everyone secretly writes 3 or 4 <b>true stories</b> from their own life that fit it.</li>
+<li>All the stories get shuffled together. Each round one is picked at random and shown with no name on it. Everyone locks in a guess for who lived it.</li>
 <li>If it's your story, you still lock in a bluff guess so nobody can tell it's yours.</li>
 <li>Guess right: <b>+${CORRECT}</b>. If it's your story, you get <b>+${FOOLED}</b> for every person who guessed wrong.</li>
 <li>Double-point rounds double everything: <b>+${CORRECT*2}</b> for a right guess, <b>+${FOOLED*2}</b> per person fooled.</li>
-<li>Then the owner tells the story. Highest score after the last round wins. If it's tied and there are unused stories, it goes to overtime until someone pulls ahead.</li></ol></details>`}
+<li>Highest score after the last round wins. If it's tied and there are unused stories, it goes to overtime until someone pulls ahead.</li></ol></details>`}
 
 function vHome(){
   const resume=savedHostCode();
   const live=`${errHtml()}${!HAS_PEER?`<div class="note">The connection library didn't load, so separate phones won't work right now. Check your internet and reload. You can still play on one phone.</div>`:''}`;
   const html=`${topBar()}
   <div class="hero"><h1>Everyone has a story.<br>Guess <b>whose it is.</b></h1>
-  <p class="muted">Everyone enters a few true stories as one or two word topics. Topics come up at random and you guess whose story it is. No timers, no player limit, no accounts.</p></div>
+  <p class="muted">Pick a topic, everyone writes a few true stories that fit it, and you guess who lived each one. No timers, no player limit, no accounts.</p></div>
   <div class="card">
     <label class="label" for="name">Your name</label>
     <input id="name" maxlength="24" autocomplete="nickname" placeholder="e.g. Aunt Linda" value="${esc(S.name)}">
@@ -461,18 +461,18 @@ function vLobby(){
   <button class="primary block" data-act="start" ${ppl.length<3?'disabled':''}>${ppl.length<3?'Need at least 3 players':'Start writing stories'}</button>`
   :`<div class="note">Waiting for ${esc(nameOf(hostId()))} to start…</div>`}${errHtml()}`;
   const topicCard=`<div class="card"><span class="label">Topic</span><p class="topic">${esc(g.topic)}</p>
-   ${host?`<div class="row"><input id="topicin" class="grow" maxlength="90" placeholder="Type your own topic" value="${esc(S.topicDraft)}"><button data-act="settopic">Use</button></div>
+   ${host?`<div class="row"><input id="topicin" class="grow" maxlength="30" placeholder="Your own topic, e.g. Vegas" value="${esc(S.topicDraft)}"><button data-act="settopic">Use</button></div>
    <button class="tiny ghost" data-act="reroll">Random topic</button>`:''}</div>`;
   const html=`${topBar(leaveBtn())}
   ${isNet()?`<div class="card"><span class="label" style="text-align:center">Game code</span><div class="bigcode">${esc(S.code)}</div><p class="small muted" style="text-align:center">Everyone opens this same page, types their name, and joins with this code.</p></div>`
   :`<div class="card"><h2>Who's playing?</h2><div class="row"><input id="addname" class="grow" maxlength="24" placeholder="Player name" value="${esc(S.addName)}" enterkeyhint="done"><button data-act="addplayer">Add</button></div></div>`}
-  <div class="card" id="live">${live}</div>${rulesHtml()}`;
+  ${topicCard}<div class="card" id="live">${live}</div>${rulesHtml()}`;
   return{key:'lobby'+S.mode+g.topic,html,live};
 }
 
 function vCollect(){
   const g=G(),pid=myId(),ppl=roster(),per=g.perPlayer;
-  const head=`${topBar(`<span class="pill">Writing</span>${leaveBtn()}`)}<div class="card"><span class="label">Your stories</span><p>Think of ${per} true stories from your life. For each one, enter just a <b>one or two word topic</b>, like <i>Speeding ticket</i>, <i>Vegas</i> or <i>Prom</i>. When yours gets picked, you'll tell the story.</p></div>`;
+  const head=`${topBar(`<span class="pill">Writing</span>${leaveBtn()}`)}<div class="card"><span class="label">Topic</span><p class="bigtopic">${esc(g.topic)}</p><p class="small muted">Write ${per} different true stories from your life that fit this topic. They'll be shuffled together with everyone else's.</p></div>`;
   if(S.mode==='local'&&!pid){const l=localPicker(doneWriting,'Pass the phone. Tap your name to write your story where nobody can see.',true);return{key:'cl-pick',html:`${head}<div class="card" id="live">${l}</div>`,live:l}}
   if(!S.players.some(p=>p.id===pid))return{key:'spect',html:`${head}<div class="card"><p>You're watching this game.</p></div>`};
   const mine=storiesOf(pid);
@@ -481,11 +481,11 @@ function vCollect(){
   let body;
   if(slot!=null){
     if(S.slot==null){S.slot=slot}
-    body=`<div class="card"><div class="top"><h3>${S.mode==='local'?esc(nameOf(pid))+', y':'Y'}our story topic ${slot+1} of ${per}</h3>${S.mode==='local'?'<button class="tiny ghost" data-act="unpick">Back</button>':''}</div>
-    <p class="small muted">One or two words. Make it vague enough that nobody can tell it's yours.</p>
-    <input id="draft" class="topicin" maxlength="${MAXLEN}" placeholder="e.g. Speeding ticket" autocomplete="off" enterkeyhint="done" value="${esc(S.draft)}">
+    body=`<div class="card"><div class="top"><h3>${S.mode==='local'?esc(nameOf(pid))+', y':'Y'}our story ${slot+1} of ${per}</h3>${S.mode==='local'?'<button class="tiny ghost" data-act="unpick">Back</button>':''}</div>
+    <p class="small muted">Something that really happened to you. Tell it so it doesn't give away who you are.</p>
+    <textarea id="draft" maxlength="${MAXLEN}" placeholder="So this one time…">${esc(S.draft)}</textarea>
     <div class="top"><span></span><span class="count" id="cnt">${S.draft.length}/${MAXLEN}</span></div>
-    <button class="primary block" data-act="savestory" id="submitbtn" ${S.draft.trim()?'':'disabled'}>Lock in topic</button></div>`;
+    <button class="primary block" data-act="savestory" id="submitbtn" ${S.draft.trim()?'':'disabled'}>Lock in story</button></div>`;
   }else{
     body=`<div class="card"><span class="label">You're locked in</span>${mine.map(s=>`<div class="stack"><p class="story">${esc(s.text)}</p><button class="tiny ghost" data-act="editstory" data-arg="${s.k}">Edit</button></div>`).join('')}
     ${S.mode==='local'?'<button class="block" data-act="unpick">Done, pass the phone</button>':'<p class="small muted">Waiting for everyone else. You can edit until the last person locks in.</p>'}</div>`;
@@ -494,7 +494,7 @@ function vCollect(){
 }
 
 function storyCard(r){const s=storyFor(r),d=isDouble(r),ot=r>scheduled();
-  return`<div class="storycard ${d?'dbl':''}"><div class="top"><span class="label">Whose story is this?</span>${d?'<span class="pill dbl">Double points</span>':ot?'<span class="pill dbl">Overtime</span>':''}</div><p class="bigtopic">${esc(s?.text||'')}</p></div>`}
+  return`<div class="storycard ${d?'dbl':''}"><div class="top"><span class="label">${esc(G().topic)}</span>${d?'<span class="pill dbl">Double points</span>':ot?'<span class="pill dbl">Overtime</span>':''}</div><p class="story">${esc(s?.text||'')}</p></div>`}
 function roundPill(r){const n=scheduled();return r>n?`<span class="pill">Overtime</span>`:`<span class="pill">Round ${r}/${n}</span>`}
 
 function vGuess(){
@@ -524,7 +524,7 @@ function vReveal(){
   const fooled=res.pts[s?.pid]||0;const bluff=guessOf(r,s?.pid);
   const html=`${topBar(`${roundPill(r)}${leaveBtn()}`)}
   ${storyCard(r)}
-  <div class="card"><span class="label">This story belongs to</span><p class="reveal">${esc(nameOf(s?.pid))}</p><div class="note"><b>${esc(nameOf(s?.pid))}, tell the story!</b> Then tap Next.</div>
+  <div class="card"><span class="label">This story belongs to</span><p class="reveal">${esc(nameOf(s?.pid))}</p>
   <p class="small muted">${fooled?`Fooled ${fooled/res.mult} ${fooled/res.mult===1?'person':'people'}: +${fooled}`:'Fooled nobody'}${bluff&&!bluff.skip?` · bluffed with ${esc(nameOf(bluff.guess))}`:''}</p></div>
   <div class="card"><span class="label">Guesses</span><div class="stack">${rows}</div></div>
   <div class="card"><span class="label">Scoreboard</span>${boardHtml(res.pts)}</div>
@@ -540,7 +540,7 @@ function vEnd(){
   const html=`${topBar(leaveBtn())}
   <div class="hero"><span class="label">${winners.length>1?'Tied winners':'The winner'}</span><h1>${esc(winners.map(p=>p.name).join(' & '))}</h1><p class="muted">${top} points</p></div>
   <div class="card"><span class="label">Final scores</span>${boardHtml()}</div>
-  <div class="card"><span class="label">Every story topic</span>${told.map(s=>`<div class="stack"><p class="story">${esc(s.text)}</p><p class="small muted">— ${esc(nameOf(s.pid))}</p></div>`).join('<hr style="border:0;border-top:1px solid var(--line);width:100%;margin:4px 0">')}</div>
+  <div class="card"><span class="label">Every story</span>${told.map(s=>`<div class="stack"><p class="story">${esc(s.text)}</p><p class="small muted">— ${esc(nameOf(s.pid))}</p></div>`).join('<hr style="border:0;border-top:1px solid var(--line);width:100%;margin:4px 0">')}</div>
   ${amHost()?`<button class="primary block" data-act="again">Play again with everyone</button>`:`<div class="note">If ${esc(nameOf(hostId()))} starts another game, everyone stays in and keeps playing.</div>`}${errHtml()}`;
   return{key:'end'+S.players.length+S.guesses.length,html};
 }
@@ -578,11 +578,10 @@ document.addEventListener('input',e=>{
 document.addEventListener('keydown',e=>{
   if(e.key!=='Enter')return;
   if(e.target.id==='addname'){e.preventDefault();addLocalPlayer()}
-  else if(e.target.id==='draft'){e.preventDefault();saveStory()}
-  else if(e.target.id==='topicin'){e.preventDefault();setTopic()}
+    else if(e.target.id==='topicin'){e.preventDefault();setTopic()}
   else if(e.target.id==='joincode'){e.preventDefault();joinGame(S.joinCode)}
 });
-function setTopic(){const t=S.topicDraft.trim().slice(0,90);if(!t)return;S.topicDraft='';store.update(base(),{topic:t})}
+function setTopic(){const t=S.topicDraft.trim().slice(0,30);if(!t)return;S.topicDraft='';store.update(base(),{topic:t})}
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');if(!b||b.disabled)return;
   const a=b.dataset.act,arg=b.dataset.arg,g=G();

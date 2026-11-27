@@ -456,7 +456,7 @@ function vLobby(){
   <div class="people">${ppl.map(p=>`<div class="person"><span class="dot on"></span><span class="nm">${esc(p.name)}${p.id===hostId()&&isNet()?' <span class="muted small">host</span>':''}${p.id===PID?' <span class="muted small">(you)</span>':''}</span>${host&&p.id!==PID?`<button class="tiny ghost" data-act="kick" data-arg="${esc(p.id)}">Remove</button>`:''}</div>`).join('')||'<p class="muted small">Add everyone who is playing.</p>'}</div>
   ${host?`
   <span class="label">Stories per player</span><div class="seg">${[3,4].map(n=>`<button class="${g.perPlayer===n?'on':''}" data-act="per" data-arg="${n}">${n}</button>`).join('')}</div>
-  <span class="label">Rounds</span><div class="seg">${[[0,'Every story'],[5,'5'],[10,'10'],[15,'15']].map(([n,l])=>`<button class="${(g.roundsWanted||0)===n?'on':''}" data-act="rw" data-arg="${n}">${l}</button>`).join('')}</div>
+  <span class="label">Rounds</span><div class="seg">${[[0,'Every story'],[3,'3'],[5,'5'],[10,'10'],[15,'15']].map(([n,l])=>`<button class="${(g.roundsWanted||0)===n?'on':''}" data-act="rw" data-arg="${n}">${l}</button>`).join('')}</div>
   <span class="label">Double-point rounds</span><div class="seg">${[['half','Last half'],['last','Final round'],['none','None']].map(([v,l])=>`<button class="${g.doubles===v?'on':''}" data-act="dbl" data-arg="${v}">${l}</button>`).join('')}</div>
   <button class="primary block" data-act="start" ${ppl.length<3?'disabled':''}>${ppl.length<3?'Need at least 3 players':'Start writing stories'}</button>`
   :`<div class="note">Waiting for ${esc(nameOf(hostId()))} to start…</div>`}${errHtml()}`;

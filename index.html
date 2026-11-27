@@ -164,7 +164,7 @@ const doneWriting=pid=>storiesOf(pid).length>=(G()?.perPlayer||1);
 const guessOf=(r,pid)=>S.guesses.find(g=>g.round===r&&g.pid===pid);
 const storyFor=r=>{const id=G()?.order?.[r-1];return S.stories.find(s=>s.id===id)||null};
 const scheduled=()=>{const g=G();return Math.min(g.order?.length||0,g.roundsWanted||9999)};
-function isDouble(r){const g=G(),n=scheduled();if(r>n)return false;if(g.doubles==='last')return r===n;if(g.doubles==='last3')return r>n-3;return false}
+function isDouble(r){const g=G(),n=scheduled();if(r>n)return false;if(g.doubles==='last')return r===n;if(g.doubles==='last3')return r>n-3;if(g.doubles==='half')return r>Math.floor(n/2);return false}
 
 function roundResult(r){
   const s=storyFor(r);if(!s||!s.pid)return{story:s,pts:{},guesses:[],mult:1};
@@ -196,7 +196,7 @@ function exitGame(){
   S.mode=null;S.code=null;S.game=null;S.leaveArm=false;S.conn='ok';ls('wt_code',null);ls('wt_mode',null);mounted=null;render()}
 
 function makeCode(){const L='ABCDEFGHJKLMNPQRSTUVWXYZ';let c='';for(let i=0;i<4;i++)c+=L[Math.floor(Math.random()*L.length)];return c}
-function newGameDoc(code,host,prev){return{code,host,phase:'lobby',round:0,perPlayer:prev?.perPlayer||3,roundsWanted:prev?.roundsWanted||0,doubles:prev?.doubles||'last',
+function newGameDoc(code,host,prev){return{code,host,phase:'lobby',round:0,perPlayer:prev?.perPlayer||3,roundsWanted:prev?.roundsWanted||0,doubles:prev?.doubles||'half',
   topic:TOPICS[Math.floor(Math.random()*TOPICS.length)],seed:uid(),createdAt:Date.now()}}
 function saveName(){const n=S.name.trim().slice(0,24);if(!n){S.err='Type your name first.';render();setTimeout(()=>$('#name')?.focus(),0);return false}S.name=n;ls('wt_name',n);S.err='';return true}
 
@@ -457,7 +457,7 @@ function vLobby(){
   ${host?`
   <span class="label">Stories per player</span><div class="seg">${[3,4].map(n=>`<button class="${g.perPlayer===n?'on':''}" data-act="per" data-arg="${n}">${n}</button>`).join('')}</div>
   <span class="label">Rounds</span><div class="seg">${[[0,'Every story'],[5,'5'],[10,'10'],[15,'15']].map(([n,l])=>`<button class="${(g.roundsWanted||0)===n?'on':''}" data-act="rw" data-arg="${n}">${l}</button>`).join('')}</div>
-  <span class="label">Double-point rounds</span><div class="seg">${[['last','Final round'],['last3','Last 3'],['none','None']].map(([v,l])=>`<button class="${g.doubles===v?'on':''}" data-act="dbl" data-arg="${v}">${l}</button>`).join('')}</div>
+  <span class="label">Double-point rounds</span><div class="seg">${[['half','Last half'],['last','Final round'],['none','None']].map(([v,l])=>`<button class="${g.doubles===v?'on':''}" data-act="dbl" data-arg="${v}">${l}</button>`).join('')}</div>
   <button class="primary block" data-act="start" ${ppl.length<3?'disabled':''}>${ppl.length<3?'Need at least 3 players':'Start writing stories'}</button>`
   :`<div class="note">Waiting for ${esc(nameOf(hostId()))} to start…</div>`}${errHtml()}`;
   const topicCard=`<div class="card"><span class="label">Topic</span><p class="topic">${esc(g.topic)}</p>

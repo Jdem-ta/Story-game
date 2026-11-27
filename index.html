@@ -112,14 +112,14 @@ ol.rules{margin:0;padding-left:1.2rem;display:flex;flex-direction:column;gap:6px
 <body>
 <div id="banner"></div>
 <div id="app"><p class="muted">Loading…</p></div>
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://unpkg.com/mqtt@4.3.7/dist/mqtt.min.js"></script>
 <script>
 const TOPICS=["Cops","School","Vacation","First job","Dating","Hospital","Holidays","Cars","Pets","Neighbors","Parties","Weddings","Sports","Food","Lies","Money","Road trips","Childhood","Injuries","Camping","Siblings","Halloween","Getting caught","Bad luck","Strangers","Drunk","Embarrassing","Concerts","Airports","Fights"];
 const CORRECT=2, FOOLED=1, MAXLEN=700;
 const PARAMS=new URLSearchParams(location.search);
 const TEST=PARAMS.has('test');
 const LSP=TEST?'t'+(PARAMS.get('as')||'')+'_':'';
-const HAS_PEER=TEST||typeof window.Peer==='function';
+const HAS_PEER=TEST||typeof window.mqtt==='object'||typeof window.mqtt==='function';
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -149,7 +149,7 @@ const store={mode:'local',
 
 /* ---------- state ---------- */
 const S={mode:null,code:null,game:null,gameLoaded:false,players:[],stories:[],guesses:[],
-  name:ls('wt_name')||'',joinCode:'',draft:'',slot:null,me:null,sel:null,err:'',slow:false,addName:'',leaveArm:false,unsub:[],advancing:null,editing:false,topicDraft:'',
+  name:ls('wt_name')||'',joinCode:'',draft:'',pendingK:new Set(),slot:null,me:null,sel:null,err:'',slow:false,addName:'',leaveArm:false,unsub:[],advancing:null,editing:false,topicDraft:'',
   conn:'ok',hostConn:'ok'};
 const isNet=()=>S.mode==='host'||S.mode==='client';
 
@@ -237,12 +237,12 @@ function joinGame(code){
 async function saveStory(){
   const pid=myId(),text=S.draft.trim().slice(0,MAXLEN);if(!text||!pid||S.slot==null)return;
   const k=S.slot,ex=S.stories.find(s=>s.pid===pid&&s.k===k);
-  await store.set(base()+'/stories/'+pid+'_'+k,{pid,name:nameOf(pid),k,text,at:ex?.at||Date.now()});S.draft='';S.slot=null;
+  await store.set(base()+'/stories/'+pid+'_'+k,{pid,name:nameOf(pid),k,text,at:ex?.at||Date.now()});S.pendingK.add(pid+'_'+k);S.draft='';S.slot=null;
   if(S.mode==='local'&&new Set(storiesOf(pid).map(s=>s.k).concat(k)).size>=G().perPlayer)S.me=null;render();window.scrollTo(0,0);
 }
 async function castGuess(){
   const g=G(),pid=myId();if(!S.sel||!pid)return;
-  await store.set(base()+'/guesses/r'+g.round+'_'+pid,{round:g.round,pid,guess:S.sel,at:Date.now()});S.sel=null;S.editing=false;if(S.mode==='local')S.me=null;render();window.scrollTo(0,0);
+  await store.set(base()+'/guesses/r'+g.round+'_'+pid,{round:g.round,pid,guess:S.sel,at:Date.now()});S.pendingG={r:g.round,pid,g:S.sel};S.sel=null;S.editing=false;if(S.mode==='local')S.me=null;render();window.scrollTo(0,0);
 }
 async function skipPlayer(pid){const g=G();if(g.phase==='guess')await store.set(base()+'/guesses/r'+g.round+'_'+pid,{round:g.round,pid,skip:true,at:Date.now()})}
 
@@ -278,7 +278,7 @@ async function playAgain(){
   watchGame(code,S.mode);render();M.emit();
 }
 let lastPhase=null;
-function changed(){const g=G(),k=g?g.phase+g.round:null;if(k!==lastPhase){lastPhase=k;S.editing=false;S.draft='';S.slot=null;S.sel=null;S.me=null;if(S.mode!=='client')S.err='';mounted=null}render();autoAdvance()}
+function changed(){const g=G(),k=g?g.phase+g.round:null;if(k!==lastPhase){lastPhase=k;S.pendingK.clear();S.editing=false;S.draft='';S.slot=null;S.sel=null;S.me=null;if(S.mode!=='client')S.err='';mounted=null}render();autoAdvance()}
 
 /* ---------- what the host lets each phone see ---------- */
 function viewFor(pid){
@@ -335,22 +335,33 @@ function hostHandle(cid,msg){
   }
 }
 
-/* ---------- transports: PeerJS between phones, BroadcastChannel for tests ---------- */
-const peerId=code=>'whotoldit-'+code;
+/* ---------- transports: MQTT relay between phones, BroadcastChannel for tests ---------- */
+// Phones talk through free public MQTT brokers over secure WebSockets (no accounts, works on
+// cell data and any Wi-Fi). The host listens on every broker at once; a joiner uses the first
+// broker that answers, and the host replies on the broker the message came in on.
+const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'];
+{const q=new URLSearchParams(location.search).get('broker');if(q)BROKERS.splice(0,BROKERS.length,q)}
+const topicBase=code=>'whotoldit-v2/'+code;
+function mqttClient(url){return mqtt.connect(url,{clientId:'wti_'+uid(),clean:true,connectTimeout:8000,reconnectPeriod:2000,keepalive:30,resubscribe:true})}
 function hostTransport(code,h){
   if(TEST){const ch=new BroadcastChannel('wt-'+code);
     ch.onmessage=e=>{const m=e.data;if(m.to!=='host')return;if(m.t==='__open'){ch.postMessage({to:m.from,msg:{t:'__ack'}});return}h.onMsg(m.from,m.msg)};
     setTimeout(()=>{ch.postMessage({to:'*',t:'__hostup'});h.onOpen()},0);
     return{send(cid,msg){ch.postMessage({to:cid,msg})},close(){ch.close()}}}
-  const peer=new Peer(peerId(code)),conns=new Map();
-  peer.on('open',()=>h.onOpen());
-  peer.on('error',e=>h.onError(e&&e.type||'error'));
-  peer.on('disconnected',()=>{setTimeout(()=>{try{if(!peer.destroyed&&peer.disconnected)peer.reconnect()}catch(e){}},1500)});
-  peer.on('connection',c=>{const cid=c.connectionId||c.peer;
-    c.on('open',()=>conns.set(cid,c));c.on('data',d=>h.onMsg(cid,d));
-    c.on('close',()=>{conns.delete(cid);h.onDisc(cid)});c.on('error',()=>{})});
-  return{send(cid,msg){const c=conns.get(cid);if(c&&c.open)try{c.send(msg)}catch(e){}},close(){try{peer.destroy()}catch(e){}}};
+  const B=topicBase(code),route=new Map(),seen=new Map();let opened=false,closed=false,anyUp=0;
+  const clients=BROKERS.map((url,i)=>{const c=mqttClient(url);
+    c.on('connect',()=>{c.subscribe(B+'/up',{qos:1},err=>{if(err||closed)return;anyUp++;if(!opened){opened=true;h.onOpen()}})});
+    c.on('message',(t,buf)=>{let m;try{m=JSON.parse(buf.toString())}catch(e){return}if(!m||!m.from)return;
+      route.set(m.from,i);seen.set(m.from,Date.now());
+      if(m.t==='__open'){c.publish(B+'/down/'+m.from,JSON.stringify({t:'__ack'}),{qos:1});return}
+      if(m.msg)h.onMsg(m.from,m.msg)});
+    c.on('error',()=>{});return c});
+  const failT=setTimeout(()=>{if(!opened&&!closed)h.onError('network')},20000);
+  const sweep=setInterval(()=>{const now=Date.now();seen.forEach((t,cid)=>{if(now-t>25000){seen.delete(cid);route.delete(cid);h.onDisc(cid)}})},5000);
+  return{send(cid,msg){const i=route.get(cid);const c=clients[i];if(c&&c.connected)c.publish(B+'/down/'+cid,JSON.stringify(msg),{qos:1})},
+    close(){closed=true;clearTimeout(failT);clearInterval(sweep);clients.forEach(c=>{try{c.end(true)}catch(e){}})}};
 }
+let joinBroker=0;
 function joinTransport(code,h){
   let done=false;const fail=t=>{if(done)return;done=true;cleanup();h.onError(t)};let cleanup=()=>{};
   if(TEST){const cid='c'+uid(),ch=new BroadcastChannel('wt-'+code);let open=false;
@@ -359,15 +370,22 @@ function joinTransport(code,h){
     ch.postMessage({to:'host',t:'__open',from:cid});
     cleanup=()=>{clearTimeout(tm);try{ch.close()}catch(e){}};
     return{send(msg){if(!done)ch.postMessage({to:'host',from:cid,msg})},close(){done=true;cleanup()}}}
-  const peer=new Peer();let conn=null;
-  const tm=setTimeout(()=>{if(!conn||!conn.open)fail('timeout')},15000);
-  cleanup=()=>{clearTimeout(tm);try{peer.destroy()}catch(e){}};
-  peer.on('open',()=>{conn=peer.connect(peerId(code),{reliable:true});
-    conn.on('open',()=>{clearTimeout(tm);if(!done)h.onOpen()});conn.on('data',d=>{if(!done)h.onMsg(d)});
-    conn.on('close',()=>fail('closed'));conn.on('error',()=>fail('error'))});
-  peer.on('error',e=>fail(e&&e.type||'error'));
-  peer.on('disconnected',()=>{try{if(!peer.destroyed)peer.reconnect()}catch(e){}});
-  return{send(msg){if(conn&&conn.open)try{conn.send(msg)}catch(e){}},close(){done=true;cleanup()}};
+  const B=topicBase(code),cid='c'+uid(),url=BROKERS[joinBroker%BROKERS.length];let open=false,brokerUp=false;
+  const c=mqttClient(url);
+  // no broker within 10 s: try the next broker next time; broker up but no host reply in 8 s: game not found
+  const tm=setTimeout(()=>{if(!open)fail('timeout')},10000);
+  let ackT=null;
+  c.on('connect',()=>{if(done)return;brokerUp=true;clearTimeout(tm);
+    c.subscribe(B+'/down/'+cid,{qos:1},err=>{if(err||done)return;
+      const hello=()=>c.publish(B+'/up',JSON.stringify({from:cid,t:'__open'}),{qos:1});hello();
+      clearTimeout(ackT);ackT=setTimeout(()=>{if(!open)fail('peer-unavailable')},8000)})});
+  c.on('message',(t,buf)=>{if(done)return;let m;try{m=JSON.parse(buf.toString())}catch(e){return}
+    if(m&&m.t==='__ack'){if(!open){open=true;clearTimeout(tm);clearTimeout(ackT);h.onOpen()}return}
+    if(open)h.onMsg(m)});
+  c.on('offline',()=>{if(open)fail('closed')});
+  c.on('error',()=>{});
+  cleanup=()=>{if(!open)joinBroker++;clearTimeout(tm);clearTimeout(ackT);try{c.end(true)}catch(e){}};
+  return{send(msg){if(!done&&c.connected)c.publish(B+'/up',JSON.stringify({from:cid,msg}),{qos:1})},close(){done=true;cleanup()}};
 }
 
 /* host connection manager */
@@ -476,7 +494,7 @@ function vCollect(){
   if(S.mode==='local'&&!pid){const l=localPicker(doneWriting,'Pass the phone. Tap your name to write your story where nobody can see.',true);return{key:'cl-pick',html:`${head}<div class="card" id="live">${l}</div>`,live:l}}
   if(!S.players.some(p=>p.id===pid))return{key:'spect',html:`${head}<div class="card"><p>You're watching this game.</p></div>`};
   const mine=storiesOf(pid);
-  let slot=S.slot;if(slot==null&&mine.length<per){for(let k=0;k<per;k++)if(!mine.some(s=>s.k===k)){slot=k;break}}
+  let slot=S.slot;if(slot==null&&mine.length<per){for(let k=0;k<per;k++)if(!mine.some(s=>s.k===k)&&!S.pendingK.has(pid+'_'+k)){slot=k;break}}
   const status=`<div class="top"><span class="label">Stories in</span><span class="small muted">${ppl.filter(p=>doneWriting(p.id)).length} of ${ppl.length} done</span></div>${peopleStatus(doneWriting,'Done','Writing…',false)}${errHtml()}`;
   let body;
   if(slot!=null){
@@ -502,7 +520,7 @@ function vGuess(){
   const head=`${topBar(`${roundPill(r)}${leaveBtn()}`)}${storyCard(r)}`;
   if(S.mode==='local'&&!pid){const l=localPicker(id=>guessOf(r,id),'Pass the phone. Tap your name to guess in secret.',true);return{key:'gl'+r+'pick',html:`${head}<div class="card" id="live">${l}</div>`,live:l}}
   if(!S.players.some(p=>p.id===pid))return{key:'spect'+r,html:`${head}<div class="card"><p>You're watching this game.</p></div>`};
-  const my=guessOf(r,pid),editing=!my||S.editing||my.skip,sel=S.sel||(my&&!my.skip?my.guess:null);
+  const my=guessOf(r,pid)||(S.pendingG&&S.pendingG.r===r&&S.pendingG.pid===pid?{guess:S.pendingG.g}:null),editing=!my||S.editing||my.skip,sel=S.sel||(my&&!my.skip?my.guess:null);
   const isMine=s&&s.pid===pid;
   const opts=roster().filter(p=>p.id!==pid);if(s&&s.pid&&!opts.some(p=>p.id===s.pid)&&s.pid!==pid)opts.push({id:s.pid,name:nameOf(s.pid)});
   const status=`<div class="top"><span class="label">Guesses in</span><span class="small muted">${ppl.filter(p=>guessOf(r,p.id)).length} of ${ppl.length}</span></div>${peopleStatus(id=>guessOf(r,id),'Locked in','Thinking…',true)}${errHtml()}`;

@@ -1,0 +1,639 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Who Told It</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: one phone-width column; the story is set like a book page, everything else is big tap targets. */
+:root{
+  --bg:#F4F3FA; --surface:#FFFFFF; --ink:#1B1830; --muted:#6B6785; --line:#E2DFF0;
+  --accent:#E3384F; --accent-ink:#FFFFFF; --gold:#E9A21F; --ok:#16875B; --twist:#5B3FE0; --soft:#ECEAF6;
+  --display:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif;
+  --story:"Literata",Georgia,"Times New Roman",serif;
+  --ui:"Inter",ui-sans-serif,system-ui,-apple-system,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#15131F; --surface:#211E2E; --ink:#F1EFF9; --muted:#A39FBA; --line:#363149;
+  --accent:#FF5C70; --accent-ink:#1A0B10; --gold:#F5C35A; --ok:#3CCB8E; --twist:#A08CFF; --soft:#2A2639; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#15131F; --surface:#211E2E; --ink:#F1EFF9; --muted:#A39FBA; --line:#363149;
+  --accent:#FF5C70; --accent-ink:#1A0B10; --gold:#F5C35A; --ok:#3CCB8E; --twist:#A08CFF; --soft:#2A2639; color-scheme:dark}
+html,body{min-height:100%}
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+#banner{max-width:560px;margin:0 auto}
+.banner{margin-bottom:12px;padding:10px 14px;border-radius:12px;background:var(--soft);font-size:.9rem;font-weight:600;display:flex;flex-direction:column;gap:2px}
+.banner.host{background:var(--ink);color:var(--bg)}
+.banner.host span{font-weight:500;opacity:.8}
+
+body{background:var(--bg);color:var(--ink);font-family:var(--ui);font-size:16px;line-height:1.45;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:12px 40px}
+#app{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance;letter-spacing:-.01em}
+h1{font-size:2.5rem;font-weight:800;line-height:1.02}
+h2{font-size:1.5rem;font-weight:800}
+h3{font-size:1.05rem;font-weight:600}
+p{margin:0}
+.muted{color:var(--muted)}
+.small{font-size:.875rem}
+.label{font-size:.72rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.stack{display:flex;flex-direction:column;gap:10px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row>*{min-width:0}
+.grow{flex:1 1 0}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:52px;padding:0 18px;font-weight:700;font-size:1rem;
+  background:var(--soft);color:var(--ink);transition:transform .08s ease}
+button:active{transform:scale(.98)}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--twist);outline-offset:2px}
+button.primary{background:var(--accent);color:var(--accent-ink)}
+button.ghost{background:transparent;border:1px solid var(--line)}
+button.tiny{min-height:36px;padding:0 12px;font-size:.85rem;border-radius:10px}
+button:disabled{opacity:.45;cursor:default;transform:none}
+button.block{width:100%}
+input,textarea{font:inherit;width:100%;box-sizing:border-box;border:1.5px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);padding:14px;font-size:1.05rem}
+textarea{min-height:160px;resize:vertical;font-family:var(--story);font-size:1.1rem;line-height:1.5}
+input.code{text-transform:uppercase;letter-spacing:.3em;font-weight:700;text-align:center;font-family:var(--display);font-size:1.4rem}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.brand{font-family:var(--display);font-weight:800;font-size:1.25rem}
+.brand b{color:var(--accent)}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:4px 12px;font-size:.82rem;font-weight:700;background:var(--soft);white-space:nowrap}
+.pill.ok{color:var(--ok)} .pill.wait{color:var(--muted)} .pill.dbl{background:var(--gold);color:#241A00}
+.hero{padding:20px 0 4px;display:flex;flex-direction:column;gap:10px}
+.hero h1 b{color:var(--accent)}
+.topic{font-family:var(--display);font-weight:800;font-size:1.6rem;line-height:1.15;text-wrap:balance}
+.story{font-family:var(--story);font-size:1.12rem;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.storycard{background:var(--surface);border:2px solid var(--ink);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.storycard.dbl{border-color:var(--gold);box-shadow:0 0 0 4px color-mix(in srgb,var(--gold) 25%,transparent)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{min-height:38px;padding:0 12px;border-radius:10px;font-size:.88rem;font-weight:600;background:var(--soft)}
+.people{display:flex;flex-direction:column;gap:6px}
+.person{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--bg)}
+.person .nm{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--line);flex:none}
+.dot.on{background:var(--ok)}
+.namegrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.namegrid button{min-height:64px;overflow-wrap:anywhere;line-height:1.2}
+.namegrid button.done{background:transparent;border:1.5px solid var(--ok);color:var(--ok)}
+.namegrid button.sel{background:var(--accent);color:var(--accent-ink)}
+.res{border-radius:14px;padding:10px 12px;background:var(--bg);display:flex;justify-content:space-between;gap:10px;align-items:center}
+.res .nm{font-weight:600;overflow-wrap:anywhere;min-width:0}
+.res.right{background:color-mix(in srgb,var(--ok) 14%,var(--bg))}
+.board{display:flex;flex-direction:column}
+.board .r{display:grid;grid-template-columns:2rem minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.board .r:last-child{border-bottom:0}
+.board .rk{font-family:var(--display);font-weight:800;color:var(--muted)}
+.board .r.lead .rk{color:var(--gold)}
+.board .nm{font-weight:600;overflow-wrap:anywhere}
+.board .pts{font-family:var(--display);font-weight:800;font-size:1.2rem;min-width:2ch;text-align:right}
+.board .d{font-size:.82rem;font-weight:700;color:var(--ok);min-width:2.6rem;text-align:right}
+.bigcode{font-family:var(--display);font-weight:800;font-size:3rem;letter-spacing:.18em;text-align:center;color:var(--accent);line-height:1}
+.reveal{font-family:var(--display);font-weight:800;font-size:2.2rem;color:var(--accent);line-height:1.05;overflow-wrap:anywhere}
+.note{font-size:.9rem;padding:12px 14px;border-radius:12px;background:var(--soft)}
+.err{color:var(--accent);font-weight:600}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{flex:1 1 0;min-height:44px;padding:0 8px;font-size:.92rem}
+.seg button.on{background:var(--ink);color:var(--bg)}
+.divider{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:.85rem}
+.divider::before,.divider::after{content:"";flex:1;height:1px;background:var(--line)}
+.count{font-size:.8rem;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
+details summary{cursor:pointer;font-weight:600}
+ol.rules{margin:0;padding-left:1.2rem;display:flex;flex-direction:column;gap:6px}
+@media (prefers-reduced-motion: reduce){*{transition:none!important}button:active{transform:none}}
+</style>
+</head>
+<body>
+<div id="banner"></div>
+<div id="app"><p class="muted">Loading…</p></div>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+const TOPICS=["The worst date I've ever been on","The most trouble I got into as a kid","My most embarrassing moment","The worst job I ever had","A vacation that went completely wrong","The time I got caught lying","My worst haircut ever","The weirdest thing I've ever eaten","The most awkward holiday dinner","My dumbest injury","A time I embarrassed my parents (or my kids)","The time I got really lost","The worst gift I ever got","The scariest thing that ever happened to me","My first car disaster","The time I almost got in big trouble with the law","My biggest school disaster","A time I was way too confident","The strangest stranger I ever met","The time I laughed at the worst moment"];
+const CORRECT=2, FOOLED=1, MAXLEN=700;
+const PARAMS=new URLSearchParams(location.search);
+const TEST=PARAMS.has('test');
+const LSP=TEST?'t'+(PARAMS.get('as')||'')+'_':'';
+const HAS_PEER=TEST||typeof window.Peer==='function';
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function ls(k,v){k=LSP+k;try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){return null}}
+function hash(str){let h=2166136261;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+function rng(seed){let a=hash(seed);return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function shuffle(arr,seed){const r=rng(seed),a=arr.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);
+const clone=o=>JSON.parse(JSON.stringify(o));
+let PID=ls('wt_pid');if(!PID){PID='p'+uid();ls('wt_pid',PID)}
+
+/* ---------- storage: one in-memory document map per mode ---------- */
+class Mem{constructor(key){this.key=key;this.data={};this.subs=new Set();this.onChange=null}
+  load(){if(!this.key)return;try{this.data=JSON.parse(ls(this.key)||'{}')||{}}catch(e){this.data={}}}
+  save(){if(this.key)ls(this.key,JSON.stringify(this.data))}
+  emit(){queueMicrotask(()=>{this.subs.forEach(s=>s());if(this.onChange)this.onChange()})}}
+const LocalMem=new Mem('wt_local'), HostMem=new Mem('wt_host'), ClientMem=new Mem(null);
+const parentOf=p=>p.split('/').slice(0,-1).join('/');
+const store={mode:'local',
+  get mem(){return this.mode==='local'?LocalMem:this.mode==='host'?HostMem:ClientMem},
+  async set(path,data){if(this.mode==='client'){NC.send({t:'op',op:'set',path,data});return}const m=this.mem;m.data[path]=clone(data);m.save();m.emit()},
+  async update(path,data){if(this.mode==='client'){NC.send({t:'op',op:'update',path,data});return}const m=this.mem;m.data[path]=Object.assign({},m.data[path]||{},clone(data));m.save();m.emit()},
+  async del(path){if(this.mode==='client'){NC.send({t:'op',op:'del',path});return}const m=this.mem;delete m.data[path];m.save();m.emit()},
+  async get(path){return this.mem.data[path]||null},
+  watchDoc(path,cb){const m=this.mem,f=()=>cb(m.data[path]?{...m.data[path]}:null,true);m.subs.add(f);queueMicrotask(f);return()=>m.subs.delete(f)},
+  watchCol(path,cb){const m=this.mem,f=()=>cb(Object.keys(m.data).filter(k=>parentOf(k)===path).map(k=>({id:k.split('/').pop(),...m.data[k]})));m.subs.add(f);queueMicrotask(f);return()=>m.subs.delete(f)}};
+
+/* ---------- state ---------- */
+const S={mode:null,code:null,game:null,gameLoaded:false,players:[],stories:[],guesses:[],
+  name:ls('wt_name')||'',joinCode:'',draft:'',slot:null,me:null,sel:null,err:'',slow:false,addName:'',leaveArm:false,unsub:[],advancing:null,editing:false,topicDraft:'',
+  conn:'ok',hostConn:'ok'};
+const isNet=()=>S.mode==='host'||S.mode==='client';
+
+const G=()=>S.game;
+const roster=()=>S.players.slice().sort((a,b)=>(a.joinedAt||0)-(b.joinedAt||0));
+const hostId=()=>{const r=roster();return r.some(p=>p.id===G()?.host)?G().host:r[0]?.id};
+const amHost=()=>S.mode==='local'||S.mode==='host';
+const myId=()=>S.mode==='local'?S.me:PID;
+const nameOf=pid=>S.players.find(p=>p.id===pid)?.name||S.stories.find(s=>s.pid===pid&&s.name)?.name||'Someone';
+const storiesOf=pid=>S.stories.filter(s=>s.pid===pid&&s.text).sort((a,b)=>a.k-b.k);
+const doneWriting=pid=>storiesOf(pid).length>=(G()?.perPlayer||1);
+const guessOf=(r,pid)=>S.guesses.find(g=>g.round===r&&g.pid===pid);
+const storyFor=r=>{const id=G()?.order?.[r-1];return S.stories.find(s=>s.id===id)||null};
+const scheduled=()=>{const g=G();return Math.min(g.order?.length||0,g.roundsWanted||9999)};
+function isDouble(r){const g=G(),n=scheduled();if(r>n)return false;if(g.doubles==='last')return r===n;if(g.doubles==='last3')return r>n-3;return false}
+
+function roundResult(r){
+  const s=storyFor(r);if(!s||!s.pid)return{story:s,pts:{},guesses:[],mult:1};
+  const mult=isDouble(r)?2:1,pts={};const add=(p,n)=>pts[p]=(pts[p]||0)+n;
+  const guesses=S.guesses.filter(g=>g.round===r&&!g.skip&&g.guess);
+  guesses.forEach(g=>{if(g.pid===s.pid)return;if(g.guess===s.pid)add(g.pid,CORRECT*mult);else add(s.pid,FOOLED*mult)});
+  return{story:s,pts,guesses,mult};
+}
+function doneRounds(){const g=G();if(!g||!g.round)return[];const last=['reveal','end'].includes(g.phase)?g.round:g.round-1;const a=[];for(let i=1;i<=last;i++)a.push(i);return a}
+function scores(){const t={};roster().forEach(p=>t[p.id]=0);doneRounds().forEach(r=>{const res=roundResult(r);for(const p in res.pts)if(p in t)t[p]+=res.pts[p]});return t}
+
+/* ---------- game flow ---------- */
+const base=()=>'games/'+S.code;
+function watchGame(code,mode){
+  S.unsub.forEach(u=>{try{u()}catch(e){}});S.unsub=[];
+  store.mode=mode;S.mode=mode;S.code=code;S.game=null;S.gameLoaded=false;S.players=[];S.stories=[];S.guesses=[];S.err='';S.slow=false;S.me=null;S.advancing=null;
+  ls('wt_mode',mode);ls('wt_code',code);
+  const slow=setTimeout(()=>{if(!S.gameLoaded){S.slow=true;render()}},12000);
+  S.unsub.push(()=>clearTimeout(slow));
+  S.unsub.push(store.watchDoc('games/'+code,g=>{S.game=g;if(g){S.gameLoaded=true;S.slow=false}changed()}));
+  S.unsub.push(store.watchCol('games/'+code+'/players',d=>{S.players=d;changed()}));
+  S.unsub.push(store.watchCol('games/'+code+'/stories',d=>{S.stories=d;changed()}));
+  S.unsub.push(store.watchCol('games/'+code+'/guesses',d=>{S.guesses=d;changed()}));
+}
+function exitGame(){
+  S.unsub.forEach(u=>{try{u()}catch(e){}});S.unsub=[];
+  if(S.mode==='client'){NC.stop();ClientMem.data={}}
+  if(S.mode==='host')NH.stop();
+  S.mode=null;S.code=null;S.game=null;S.leaveArm=false;S.conn='ok';ls('wt_code',null);ls('wt_mode',null);mounted=null;render()}
+
+function makeCode(){const L='ABCDEFGHJKLMNPQRSTUVWXYZ';let c='';for(let i=0;i<4;i++)c+=L[Math.floor(Math.random()*L.length)];return c}
+function newGameDoc(code,host,prev){return{code,host,phase:'lobby',round:0,perPlayer:prev?.perPlayer||1,roundsWanted:prev?.roundsWanted||0,doubles:prev?.doubles||'last',
+  topic:TOPICS[Math.floor(Math.random()*TOPICS.length)],seed:uid(),createdAt:Date.now()}}
+function saveName(){const n=S.name.trim().slice(0,24);if(!n){S.err='Type your name first.';render();setTimeout(()=>$('#name')?.focus(),0);return false}S.name=n;ls('wt_name',n);S.err='';return true}
+
+function startLocal(fresh){
+  LocalMem.load();
+  if(fresh||!LocalMem.data['games/LOCAL']){LocalMem.data={};LocalMem.data['games/LOCAL']=newGameDoc('LOCAL','local');LocalMem.save()}
+  watchGame('LOCAL','local');wakeLock();render();
+}
+async function addLocalPlayer(){const n=S.addName.trim().slice(0,24);if(!n)return;S.addName='';await store.set(base()+'/players/L'+uid(),{name:n,joinedAt:Date.now()});setTimeout(()=>$('#addname')?.focus(),0)}
+
+/* hosting: this phone holds the real game */
+function hostNew(){
+  if(!saveName())return;
+  if(!HAS_PEER){S.err="The connection library didn't load. Check your internet and reload the page.";render();return}
+  const code=makeCode();
+  HostMem.data={};HostMem.data['games/'+code]=newGameDoc(code,PID);HostMem.data['games/'+code+'/players/'+PID]={name:S.name,joinedAt:Date.now()};HostMem.save();
+  ls('wt_hostcode',code);beginHosting(code,true);
+}
+function savedHostCode(){const c=ls('wt_hostcode');if(!c)return null;HostMem.load();return HostMem.data['games/'+c]?c:null}
+function resumeHosting(){const c=savedHostCode();if(c)beginHosting(c,false)}
+function beginHosting(code,fresh){HostMem.onChange=broadcastViews;watchGame(code,'host');NH.start(code,fresh);wakeLock();render()}
+function rekeyHost(){ // the random code was taken on the server: pick another
+  const old=S.code,code=makeCode(),d={};
+  for(const k in HostMem.data)d[k.replace('games/'+old,'games/'+code)]=HostMem.data[k];
+  d['games/'+code]={...d['games/'+code],code};HostMem.data=d;HostMem.save();ls('wt_hostcode',code);
+  watchGame(code,'host');NH.start(code,true);render();
+}
+
+/* joining: this phone talks to the host's phone */
+function joinGame(code){
+  code=(code||'').trim().toUpperCase();
+  if(!/^[A-Z]{4}$/.test(code)){S.err='Game codes are 4 letters.';render();return}
+  if(!saveName())return;
+  if(!HAS_PEER){S.err="The connection library didn't load. Check your internet and reload the page.";render();return}
+  ClientMem.data={};watchGame(code,'client');NC.start(code);wakeLock();render();
+}
+
+async function saveStory(){
+  const pid=myId(),text=S.draft.trim().slice(0,MAXLEN);if(!text||!pid||S.slot==null)return;
+  const k=S.slot,ex=S.stories.find(s=>s.pid===pid&&s.k===k);
+  await store.set(base()+'/stories/'+pid+'_'+k,{pid,name:nameOf(pid),k,text,at:ex?.at||Date.now()});S.draft='';S.slot=null;
+  if(S.mode==='local'&&storiesOf(pid).length+(ex?0:1)>=G().perPlayer)S.me=null;render();window.scrollTo(0,0);
+}
+async function castGuess(){
+  const g=G(),pid=myId();if(!S.sel||!pid)return;
+  await store.set(base()+'/guesses/r'+g.round+'_'+pid,{round:g.round,pid,guess:S.sel,at:Date.now()});S.sel=null;S.editing=false;if(S.mode==='local')S.me=null;render();window.scrollTo(0,0);
+}
+async function skipPlayer(pid){const g=G();if(g.phase==='guess')await store.set(base()+'/guesses/r'+g.round+'_'+pid,{round:g.round,pid,skip:true,at:Date.now()})}
+
+function buildOrder(){
+  const g=G();const ids=S.stories.filter(s=>s.text&&s.k<g.perPlayer).map(s=>s.id).sort();
+  let order=shuffle(ids,g.seed+':order');
+  const by=id=>S.stories.find(s=>s.id===id)?.pid;
+  for(let i=1;i<order.length;i++){if(by(order[i])===by(order[i-1])){const j=order.findIndex((x,ix)=>ix>i&&by(x)!==by(order[i-1]));if(j>0)[order[i],order[j]]=[order[j],order[i]]}}
+  return order;
+}
+async function advance(phase,r){
+  if(S.mode==='client'){NC.send({t:'advance',phase,round:r});return}
+  const key=phase+r;if(S.advancing===key)return;S.advancing=key;
+  const g=G();
+  if(phase==='lobby')await store.update(base(),{phase:'collect'});
+  else if(phase==='collect'){const order=buildOrder();if(!order.length){S.advancing=null;return}await store.update(base(),{phase:'guess',round:1,order})}
+  else if(phase==='guess')await store.update(base(),{phase:'reveal'});
+  else if(phase==='reveal'){
+    const n=scheduled(),t=scores(),ppl=roster();const top=Math.max(...ppl.map(p=>t[p.id]));const tied=ppl.filter(p=>t[p.id]===top).length>1;
+    if(r<n||(tied&&r<g.order.length))await store.update(base(),{phase:'guess',round:r+1});else await store.update(base(),{phase:'end'});
+  }
+}
+function autoAdvance(){
+  const g=G();if(!g||!amHost())return;const ppl=roster();if(ppl.length<2)return;
+  let ready=false;
+  if(g.phase==='collect')ready=ppl.every(p=>doneWriting(p.id));
+  else if(g.phase==='guess')ready=ppl.every(p=>guessOf(g.round,p.id));
+  if(ready)advance(g.phase,g.round);
+}
+async function playAgain(){
+  const g=G(),M=S.mode==='local'?LocalMem:HostMem,code=S.code,ppl=roster();
+  M.data={};M.data['games/'+code]=newGameDoc(code,g.host,g);ppl.forEach(p=>M.data['games/'+code+'/players/'+p.id]={name:p.name,joinedAt:p.joinedAt});M.save();
+  watchGame(code,S.mode);render();M.emit();
+}
+let lastPhase=null;
+function changed(){const g=G(),k=g?g.phase+g.round:null;if(k!==lastPhase){lastPhase=k;S.editing=false;S.draft='';S.slot=null;S.sel=null;S.me=null;if(S.mode!=='client')S.err='';mounted=null}render();autoAdvance()}
+
+/* ---------- what the host lets each phone see ---------- */
+function viewFor(pid){
+  const H=HostMem.data,gp='games/'+S.code,g=H[gp],out={};if(!g)return out;
+  const opq=id=>'s'+hash(g.seed+'|'+id).toString(36);
+  const r=g.round||0,over=['reveal','end'].includes(g.phase);
+  out[gp]={...g};if(g.order)out[gp].order=g.order.map(opq);
+  const revealed=new Set();if(g.order){const last=over?r:r-1;for(let i=0;i<last;i++)revealed.add(g.order[i])}
+  const shownNow=g.order&&g.phase==='guess'?g.order[r-1]:null;
+  for(const k in H){
+    if(k.startsWith(gp+'/players/'))out[k]=H[k];
+    else if(k.startsWith(gp+'/stories/')){const s=H[k],id=k.split('/').pop();
+      if(s.pid===pid||revealed.has(id))out[gp+'/stories/'+opq(id)]=s;               // your own, or already revealed
+      else if(id===shownNow)out[gp+'/stories/'+opq(id)]={text:s.text,k:0};           // the story on screen, no name
+      else if(g.phase==='collect'||g.phase==='lobby')out[gp+'/stories/stub_'+s.pid+'_'+s.k]={pid:s.pid,k:s.k,text:'•'}; // "done" flag only
+    }else if(k.startsWith(gp+'/guesses/')){const v=H[k];
+      if(v.pid===pid||v.round<r||(v.round===r&&over))out[k]=v;
+      else out[k]={round:v.round,pid:v.pid,locked:true};                               // "locked in", not who they picked
+    }
+  }
+  return out;
+}
+function broadcastViews(){for(const [cid,pid] of NH.conns)NH.send(cid,{t:'view',view:viewFor(pid)})}
+function hostHandle(cid,msg){
+  if(!msg||typeof msg!=='object')return;
+  const H=HostMem.data,gp='games/'+S.code,g=H[gp];if(!g)return;
+  const commit=()=>{HostMem.save();HostMem.emit()};
+  if(msg.t==='hello'){
+    const pid=String(msg.pid||'').replace(/[^A-Za-z0-9]/g,'').slice(0,40);if(!pid)return;
+    NH.conns.set(cid,pid);
+    const pp=gp+'/players/'+pid,name=String(msg.name||'').trim().slice(0,24)||'Player';
+    H[pp]=H[pp]?{...H[pp],name}:{name,joinedAt:Date.now()};commit();render();return;
+  }
+  const pid=NH.conns.get(cid);if(!pid){NH.send(cid,{t:'hello?'});return}
+  if(msg.t==='advance'){if(msg.phase==='reveal'&&g.phase==='reveal'&&g.round===msg.round)advance('reveal',msg.round);return}
+  if(msg.t!=='op')return;
+  const path=String(msg.path||''),d=msg.data||{};
+  if(path===gp+'/players/'+pid){
+    if(msg.op==='del'){if(g.phase==='lobby')delete H[path]}
+    else{const name=String(d.name||'').trim().slice(0,24);if(name)H[path]={...(H[path]||{joinedAt:Date.now()}),name}}
+    commit();return;
+  }
+  let m=path.match(/^games\/[A-Z]+\/stories\/([A-Za-z0-9]+)_(\d+)$/);
+  if(m&&path.startsWith(gp+'/')&&m[1]===pid&&msg.op==='set'){
+    const k=+m[2];if(g.phase!=='collect'||k>=g.perPlayer)return;
+    const text=String(d.text||'').trim().slice(0,MAXLEN);if(!text)return;
+    H[path]={pid,name:H[gp+'/players/'+pid]?.name||'Player',k,text,at:H[path]?.at||Date.now()};commit();return;
+  }
+  m=path.match(/^games\/[A-Z]+\/guesses\/r(\d+)_([A-Za-z0-9]+)$/);
+  if(m&&path.startsWith(gp+'/')&&m[2]===pid&&msg.op==='set'){
+    const r=+m[1],guess=String(d.guess||'');if(g.phase!=='guess'||g.round!==r||guess===pid)return;
+    const known=H[gp+'/players/'+guess]||Object.keys(H).some(k=>k.startsWith(gp+'/stories/')&&H[k].pid===guess);if(!known)return;
+    H[path]={round:r,pid,guess,at:Date.now()};commit();
+  }
+}
+
+/* ---------- transports: PeerJS between phones, BroadcastChannel for tests ---------- */
+const peerId=code=>'whotoldit-'+code;
+function hostTransport(code,h){
+  if(TEST){const ch=new BroadcastChannel('wt-'+code);
+    ch.onmessage=e=>{const m=e.data;if(m.to!=='host')return;if(m.t==='__open'){ch.postMessage({to:m.from,msg:{t:'__ack'}});return}h.onMsg(m.from,m.msg)};
+    setTimeout(()=>{ch.postMessage({to:'*',t:'__hostup'});h.onOpen()},0);
+    return{send(cid,msg){ch.postMessage({to:cid,msg})},close(){ch.close()}}}
+  const peer=new Peer(peerId(code)),conns=new Map();
+  peer.on('open',()=>h.onOpen());
+  peer.on('error',e=>h.onError(e&&e.type||'error'));
+  peer.on('disconnected',()=>{setTimeout(()=>{try{if(!peer.destroyed&&peer.disconnected)peer.reconnect()}catch(e){}},1500)});
+  peer.on('connection',c=>{const cid=c.connectionId||c.peer;
+    c.on('open',()=>conns.set(cid,c));c.on('data',d=>h.onMsg(cid,d));
+    c.on('close',()=>{conns.delete(cid);h.onDisc(cid)});c.on('error',()=>{})});
+  return{send(cid,msg){const c=conns.get(cid);if(c&&c.open)try{c.send(msg)}catch(e){}},close(){try{peer.destroy()}catch(e){}}};
+}
+function joinTransport(code,h){
+  let done=false;const fail=t=>{if(done)return;done=true;cleanup();h.onError(t)};let cleanup=()=>{};
+  if(TEST){const cid='c'+uid(),ch=new BroadcastChannel('wt-'+code);let open=false;
+    const tm=setTimeout(()=>{if(!open)fail('peer-unavailable')},1500);
+    ch.onmessage=e=>{const m=e.data;if(m.to==='*'&&m.t==='__hostup'&&open){fail('closed');return}if(m.to!==cid||done)return;if(m.msg&&m.msg.t==='__ack'){if(!open){open=true;clearTimeout(tm);h.onOpen()}return}h.onMsg(m.msg)};
+    ch.postMessage({to:'host',t:'__open',from:cid});
+    cleanup=()=>{clearTimeout(tm);try{ch.close()}catch(e){}};
+    return{send(msg){if(!done)ch.postMessage({to:'host',from:cid,msg})},close(){done=true;cleanup()}}}
+  const peer=new Peer();let conn=null;
+  const tm=setTimeout(()=>{if(!conn||!conn.open)fail('timeout')},15000);
+  cleanup=()=>{clearTimeout(tm);try{peer.destroy()}catch(e){}};
+  peer.on('open',()=>{conn=peer.connect(peerId(code),{reliable:true});
+    conn.on('open',()=>{clearTimeout(tm);if(!done)h.onOpen()});conn.on('data',d=>{if(!done)h.onMsg(d)});
+    conn.on('close',()=>fail('closed'));conn.on('error',()=>fail('error'))});
+  peer.on('error',e=>fail(e&&e.type||'error'));
+  peer.on('disconnected',()=>{try{if(!peer.destroyed)peer.reconnect()}catch(e){}});
+  return{send(msg){if(conn&&conn.open)try{conn.send(msg)}catch(e){}},close(){done=true;cleanup()}};
+}
+
+/* host connection manager */
+const NH={t:null,code:null,conns:new Map(),attempt:0,opened:false,fresh:false,timer:null,
+  start(code,fresh){this.stop();this.code=code;this.fresh=fresh;this.opened=false;this.attempt=0;this.open()},
+  open(){clearTimeout(this.timer);S.hostConn='connecting';render();
+    this.t=hostTransport(this.code,{
+      onOpen:()=>{this.opened=true;this.attempt=0;S.hostConn='ok';render()},
+      onDisc:cid=>{this.conns.delete(cid);render()},
+      onMsg:(cid,m)=>{if(m&&m.t==='ping'){this.send(cid,{t:'pong'});return}hostHandle(cid,m)},
+      onError:type=>{
+        if(type==='peer-unavailable')return; // a phone that left; not our problem
+        if(type==='unavailable-id'&&this.fresh&&!this.opened){this.stop();rekeyHost();return}
+        this.stop(true);S.hostConn='reconnecting';render();
+        this.timer=setTimeout(()=>this.open(),Math.min(10000,1000*2**this.attempt++))}});
+  },
+  send(cid,msg){if(this.t)this.t.send(cid,msg)},
+  stop(keepTimer){if(!keepTimer)clearTimeout(this.timer);if(this.t)this.t.close();this.t=null;this.conns.clear()}};
+
+/* joiner connection manager */
+const NC={out:[],t:null,code:null,attempt:0,fails:0,timer:null,ping:null,connected:false,ever:false,last:0,
+  start(code){this.stop();this.out=[];this.code=code;this.attempt=0;this.fails=0;this.ever=false;this.connect()},
+  connect(){clearTimeout(this.timer);if(this.t){this.t.close();this.t=null}this.connected=false;S.conn=this.ever?'reconnecting':'connecting';render();
+    this.t=joinTransport(this.code,{
+      onOpen:()=>{this.connected=true;this.ever=true;this.attempt=0;this.last=Date.now();S.conn='ok';S.err='';
+        this.send({t:'hello',pid:PID,name:S.name});const q=this.out;this.out=[];q.forEach(m=>this.send(m));this.heartbeat();render()},
+      onMsg:m=>{this.last=Date.now();if(m&&m.t==='view'){ClientMem.data=m.view||{};ClientMem.emit()}else if(m&&m.t==='hello?')this.send({t:'hello',pid:PID,name:S.name})},
+      onError:type=>{this.connected=false;this.t=null;clearInterval(this.ping);
+        if(!this.ever&&(type==='peer-unavailable'||type==='timeout')&&++this.fails>=3){
+          S.conn='failed';S.err="Can't find game "+this.code+". Check the code, and make sure the host's phone has the game open with the screen on.";render();return}
+        this.retry()}});
+  },
+  heartbeat(){clearInterval(this.ping);this.ping=setInterval(()=>{if(!this.connected)return;
+    if(Date.now()-this.last>15000){this.connected=false;clearInterval(this.ping);this.connect();return}this.send({t:'ping'})},5000)},
+  retry(){S.conn=this.ever?'reconnecting':'connecting';render();this.timer=setTimeout(()=>this.connect(),Math.min(10000,1000*2**this.attempt++))},
+  send(m){if(this.t&&this.connected)this.t.send(m);else if(m.t==='op'||m.t==='advance'){this.out.push(m);if(this.out.length>50)this.out.shift()}},
+  now(){if(S.mode==='client'&&!this.connected&&S.conn!=='failed'){this.attempt=0;this.connect()}},
+  stop(){clearTimeout(this.timer);clearInterval(this.ping);if(this.t)this.t.close();this.t=null;this.connected=false}};
+
+/* keep the screen awake while playing */
+let wl=null;
+async function wakeLock(){try{if('wakeLock' in navigator&&document.visibilityState==='visible'&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}catch(e){wl=null}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;if(S.mode)wakeLock();NC.now()});
+window.addEventListener('online',()=>NC.now());
+
+/* ---------- views ---------- */
+function topBar(right){return`<div class="top"><div class="brand">Who<b>Told</b>It</div><div class="row">${right||''}</div></div>`}
+function leaveBtn(){return`<button class="tiny ghost" data-act="leave">${S.leaveArm?'Tap again to leave':(S.mode==='local'?'Exit':'Leave')}</button>`}
+function errHtml(){return S.err?`<p class="err" role="alert">${esc(S.err)}</p>`:''}
+function rulesHtml(){return`<details class="card"><summary>How to play</summary><ol class="rules">
+<li>The host picks a topic. Everyone secretly writes a <b>true story</b> from their own life about it.</li>
+<li>Each round, one story is shown with no name on it. Everyone locks in a guess for who lived it.</li>
+<li>If it's your story, you still lock in a bluff guess so nobody can tell it's yours.</li>
+<li>Guess right: <b>+${CORRECT}</b>. If it's your story, you get <b>+${FOOLED}</b> for every person who guessed wrong.</li>
+<li>Double-point rounds double everything: <b>+${CORRECT*2}</b> for a right guess, <b>+${FOOLED*2}</b> per person fooled.</li>
+<li>Highest score after the last round wins. If it's tied and there are unused stories, it goes to overtime until someone pulls ahead.</li></ol></details>`}
+
+function vHome(){
+  const resume=savedHostCode();
+  const live=`${errHtml()}${!HAS_PEER?`<div class="note">The connection library didn't load, so separate phones won't work right now. Check your internet and reload. You can still play on one phone.</div>`:''}`;
+  const html=`${topBar()}
+  <div class="hero"><h1>Everyone has a story.<br>Guess <b>whose it is.</b></h1>
+  <p class="muted">Write a true story on the topic, then try to figure out who lived each one. No timers, no player limit, no accounts.</p></div>
+  <div class="card">
+    <label class="label" for="name">Your name</label>
+    <input id="name" maxlength="24" autocomplete="nickname" placeholder="e.g. Aunt Linda" value="${esc(S.name)}">
+    ${resume?`<button class="primary block" data-act="resume">Resume hosting game ${esc(resume)}</button>`:''}
+    <button class="${resume?'':'primary '}block" data-act="host">Host a new game</button>
+    <div class="divider">or join one</div>
+    <div class="row"><input id="joincode" class="code grow" maxlength="4" placeholder="CODE" value="${esc(S.joinCode)}" autocapitalize="characters" autocomplete="off"><button data-act="join">Join</button></div>
+    <div id="live" class="stack">${live}</div>
+  </div>
+  <button class="ghost block" data-act="local">Everyone on one phone (pass it around)</button>
+  ${rulesHtml()}`;
+  return{key:'home'+!!resume,html,live};
+}
+function peopleStatus(done,labelDone,labelWait,canSkip){
+  const ppl=roster();const host=amHost();
+  return`<div class="people">${ppl.map(p=>{const d=done(p.id);return`<div class="person"><span class="dot ${d?'on':''}"></span><span class="nm">${esc(p.name)}${p.id===PID&&isNet()?' <span class="muted small">(you)</span>':''}</span>
+  ${d?`<span class="pill ok">${labelDone}</span>`:`<span class="pill wait">${labelWait}</span>${canSkip&&host&&isNet()&&p.id!==PID?`<button class="tiny ghost" data-act="skip" data-arg="${esc(p.id)}">Skip</button>`:''}`}</div>`}).join('')}</div>`}
+function localPicker(done,msg,force){const ppl=roster();return`<p class="small muted">${msg}</p><div class="namegrid">${ppl.map(p=>`<button class="${done(p.id)?'done':''}" data-act="pick" data-arg="${esc(p.id)}">${esc(p.name)}${done(p.id)?'<br><span class="small">✓ done</span>':''}</button>`).join('')}</div>${force?`<button class="tiny ghost" data-act="forceadvance">Move on without the rest</button>`:''}`}
+
+function vLobby(){
+  const g=G(),ppl=roster(),host=amHost();
+  const live=`<div class="top"><span class="label">Players (${ppl.length})</span></div>
+  <div class="people">${ppl.map(p=>`<div class="person"><span class="dot on"></span><span class="nm">${esc(p.name)}${p.id===hostId()&&isNet()?' <span class="muted small">host</span>':''}${p.id===PID?' <span class="muted small">(you)</span>':''}</span>${host&&p.id!==PID?`<button class="tiny ghost" data-act="kick" data-arg="${esc(p.id)}">Remove</button>`:''}</div>`).join('')||'<p class="muted small">Add everyone who is playing.</p>'}</div>
+  ${host?`
+  <span class="label">Stories per player</span><div class="seg">${[1,2,3].map(n=>`<button class="${g.perPlayer===n?'on':''}" data-act="per" data-arg="${n}">${n}</button>`).join('')}</div>
+  <span class="label">Rounds</span><div class="seg">${[[0,'Every story'],[5,'5'],[10,'10'],[15,'15']].map(([n,l])=>`<button class="${(g.roundsWanted||0)===n?'on':''}" data-act="rw" data-arg="${n}">${l}</button>`).join('')}</div>
+  <span class="label">Double-point rounds</span><div class="seg">${[['last','Final round'],['last3','Last 3'],['none','None']].map(([v,l])=>`<button class="${g.doubles===v?'on':''}" data-act="dbl" data-arg="${v}">${l}</button>`).join('')}</div>
+  <button class="primary block" data-act="start" ${ppl.length<3?'disabled':''}>${ppl.length<3?'Need at least 3 players':'Start writing stories'}</button>`
+  :`<div class="note">Waiting for ${esc(nameOf(hostId()))} to start…</div>`}${errHtml()}`;
+  const topicCard=`<div class="card"><span class="label">Topic</span><p class="topic">${esc(g.topic)}</p>
+   ${host?`<div class="row"><input id="topicin" class="grow" maxlength="90" placeholder="Type your own topic" value="${esc(S.topicDraft)}"><button data-act="settopic">Use</button></div>
+   <button class="tiny ghost" data-act="reroll">Random topic</button>`:''}</div>`;
+  const html=`${topBar(leaveBtn())}
+  ${isNet()?`<div class="card"><span class="label" style="text-align:center">Game code</span><div class="bigcode">${esc(S.code)}</div><p class="small muted" style="text-align:center">Everyone opens this same page, types their name, and joins with this code.</p></div>`
+  :`<div class="card"><h2>Who's playing?</h2><div class="row"><input id="addname" class="grow" maxlength="24" placeholder="Player name" value="${esc(S.addName)}" enterkeyhint="done"><button data-act="addplayer">Add</button></div></div>`}
+  ${topicCard}<div class="card" id="live">${live}</div>${rulesHtml()}`;
+  return{key:'lobby'+S.mode+g.topic,html,live};
+}
+
+function vCollect(){
+  const g=G(),pid=myId(),ppl=roster(),per=g.perPlayer;
+  const head=`${topBar(`<span class="pill">Writing</span>${leaveBtn()}`)}<div class="card"><span class="label">Topic</span><p class="topic">${esc(g.topic)}</p></div>`;
+  if(S.mode==='local'&&!pid){const l=localPicker(doneWriting,'Pass the phone. Tap your name to write your story where nobody can see.',true);return{key:'cl-pick',html:`${head}<div class="card" id="live">${l}</div>`,live:l}}
+  if(!S.players.some(p=>p.id===pid))return{key:'spect',html:`${head}<div class="card"><p>You're watching this game.</p></div>`};
+  const mine=storiesOf(pid);
+  let slot=S.slot;if(slot==null&&mine.length<per){for(let k=0;k<per;k++)if(!mine.some(s=>s.k===k)){slot=k;break}}
+  const status=`<div class="top"><span class="label">Stories in</span><span class="small muted">${ppl.filter(p=>doneWriting(p.id)).length} of ${ppl.length} done</span></div>${peopleStatus(doneWriting,'Done','Writing…',false)}${errHtml()}`;
+  let body;
+  if(slot!=null){
+    if(S.slot==null){S.slot=slot}
+    body=`<div class="card"><div class="top"><h3>${S.mode==='local'?esc(nameOf(pid))+', y':'Y'}our true story${per>1?' '+(slot+1)+' of '+per:''}</h3>${S.mode==='local'?'<button class="tiny ghost" data-act="unpick">Back</button>':''}</div>
+    <p class="small muted">Write it so it doesn't give away who you are. Something that really happened to you.</p>
+    <textarea id="draft" maxlength="${MAXLEN}" placeholder="So this one time…">${esc(S.draft)}</textarea>
+    <div class="top"><span></span><span class="count" id="cnt">${S.draft.length}/${MAXLEN}</span></div>
+    <button class="primary block" data-act="savestory" id="submitbtn" ${S.draft.trim()?'':'disabled'}>Lock in story</button></div>`;
+  }else{
+    body=`<div class="card"><span class="label">You're locked in</span>${mine.map(s=>`<div class="stack"><p class="story">${esc(s.text)}</p><button class="tiny ghost" data-act="editstory" data-arg="${s.k}">Edit</button></div>`).join('')}
+    ${S.mode==='local'?'<button class="block" data-act="unpick">Done, pass the phone</button>':'<p class="small muted">Waiting for everyone else. You can edit until the last person locks in.</p>'}</div>`;
+  }
+  return{key:'c'+(pid||'')+(slot==null?'l':'s'+slot),html:`${head}${body}<div class="card" id="live">${status}</div>`,live:status};
+}
+
+function storyCard(r){const s=storyFor(r),d=isDouble(r),ot=r>scheduled();
+  return`<div class="storycard ${d?'dbl':''}"><div class="top"><span class="label">${esc(G().topic)}</span>${d?'<span class="pill dbl">Double points</span>':ot?'<span class="pill dbl">Overtime</span>':''}</div><p class="story">${esc(s?.text||'')}</p></div>`}
+function roundPill(r){const n=scheduled();return r>n?`<span class="pill">Overtime</span>`:`<span class="pill">Round ${r}/${n}</span>`}
+
+function vGuess(){
+  const g=G(),r=g.round,pid=myId(),ppl=roster(),s=storyFor(r);
+  const head=`${topBar(`${roundPill(r)}${leaveBtn()}`)}${storyCard(r)}`;
+  if(S.mode==='local'&&!pid){const l=localPicker(id=>guessOf(r,id),'Pass the phone. Tap your name to guess in secret.',true);return{key:'gl'+r+'pick',html:`${head}<div class="card" id="live">${l}</div>`,live:l}}
+  if(!S.players.some(p=>p.id===pid))return{key:'spect'+r,html:`${head}<div class="card"><p>You're watching this game.</p></div>`};
+  const my=guessOf(r,pid),editing=!my||S.editing||my.skip,sel=S.sel||(my&&!my.skip?my.guess:null);
+  const isMine=s&&s.pid===pid;
+  const opts=roster().filter(p=>p.id!==pid);if(s&&s.pid&&!opts.some(p=>p.id===s.pid)&&s.pid!==pid)opts.push({id:s.pid,name:nameOf(s.pid)});
+  const status=`<div class="top"><span class="label">Guesses in</span><span class="small muted">${ppl.filter(p=>guessOf(r,p.id)).length} of ${ppl.length}</span></div>${peopleStatus(id=>guessOf(r,id),'Locked in','Thinking…',true)}${errHtml()}`;
+  const picker=`<div class="card"><div class="top"><h3>${isMine?'This is your story. Make a bluff guess.':(S.mode==='local'?esc(nameOf(pid))+', who lived this?':'Who lived this?')}</h3>${S.mode==='local'?'<button class="tiny ghost" data-act="unpick">Back</button>':''}</div>
+   <div class="namegrid">${opts.map(p=>`<button class="${sel===p.id?'sel':''}" data-act="sel" data-arg="${esc(p.id)}" ${editing?'':'disabled'}>${esc(p.name)}</button>`).join('')}</div>
+   ${editing?`<button class="primary block" data-act="guess" ${sel?'':'disabled'}>Lock in guess</button>`:`<div class="row"><span class="pill ok">Locked in: ${esc(nameOf(my.guess))}</span><button class="tiny ghost" data-act="edit">Change</button></div>`}</div>`;
+  return{key:'g'+r+(pid||'')+(editing?'e':'l')+(sel||''),html:`${head}${picker}<div class="card" id="live">${status}</div>`,live:status};
+}
+
+function boardHtml(delta){
+  const t=scores(),ppl=roster().slice().sort((a,b)=>t[b.id]-t[a.id]);let rank=0,prev=null;
+  return`<div class="board">${ppl.map((p,i)=>{if(t[p.id]!==prev){rank=i+1;prev=t[p.id]}const d=delta&&delta[p.id]||0;return`<div class="r ${rank===1&&t[p.id]>0?'lead':''}"><span class="rk">${rank}</span><span class="nm">${esc(p.name)}</span><span class="d">${d?'+'+d:''}</span><span class="pts">${t[p.id]}</span></div>`}).join('')}</div>`}
+
+function vReveal(){
+  const g=G(),r=g.round,res=roundResult(r),s=res.story;
+  const n=scheduled(),t=scores(),ppl=roster(),top=Math.max(...ppl.map(p=>t[p.id])),tied=ppl.filter(p=>t[p.id]===top).length>1;
+  const more=r<n||(tied&&r<g.order.length);
+  const rows=ppl.filter(p=>p.id!==s?.pid).map(p=>{const gu=guessOf(r,p.id);const ok=gu&&gu.guess===s?.pid;return`<div class="res ${ok?'right':''}"><span class="nm">${esc(p.name)} <span class="muted small">guessed ${gu&&!gu.skip?esc(nameOf(gu.guess)):'nothing'}</span></span><span class="pill ${ok?'ok':'wait'}">${ok?'+'+CORRECT*res.mult:'fooled'}</span></div>`}).join('');
+  const fooled=res.pts[s?.pid]||0;const bluff=guessOf(r,s?.pid);
+  const html=`${topBar(`${roundPill(r)}${leaveBtn()}`)}
+  ${storyCard(r)}
+  <div class="card"><span class="label">This story belongs to</span><p class="reveal">${esc(nameOf(s?.pid))}</p>
+  <p class="small muted">${fooled?`Fooled ${fooled/res.mult} ${fooled/res.mult===1?'person':'people'}: +${fooled}`:'Fooled nobody'}${bluff&&!bluff.skip?` · bluffed with ${esc(nameOf(bluff.guess))}`:''}</p></div>
+  <div class="card"><span class="label">Guesses</span><div class="stack">${rows}</div></div>
+  <div class="card"><span class="label">Scoreboard</span>${boardHtml(res.pts)}</div>
+  ${!more?'':r>=n&&tied?'<div class="note">It\'s tied at the top. Overtime!</div>':''}
+  <button class="primary block" data-act="next">${more?'Next story':'See final scores'}</button>${errHtml()}`;
+  return{key:'rev'+r+S.guesses.length+S.players.length,html};
+}
+
+function vEnd(){
+  const g=G(),t=scores(),ppl=roster().slice().sort((a,b)=>t[b.id]-t[a.id]),top=ppl.length?t[ppl[0].id]:0;
+  const winners=ppl.filter(p=>t[p.id]===top);
+  const told=doneRounds().map(storyFor).filter(Boolean);
+  const html=`${topBar(leaveBtn())}
+  <div class="hero"><span class="label">${winners.length>1?'Tied winners':'The winner'}</span><h1>${esc(winners.map(p=>p.name).join(' & '))}</h1><p class="muted">${top} points</p></div>
+  <div class="card"><span class="label">Final scores</span>${boardHtml()}</div>
+  <div class="card"><span class="label">Every story</span>${told.map(s=>`<div class="stack"><p class="story">${esc(s.text)}</p><p class="small muted">— ${esc(nameOf(s.pid))}</p></div>`).join('<hr style="border:0;border-top:1px solid var(--line);width:100%;margin:4px 0">')}</div>
+  ${amHost()?`<button class="primary block" data-act="again">Play again with everyone</button>`:`<div class="note">If ${esc(nameOf(hostId()))} starts another game, everyone stays in and keeps playing.</div>`}${errHtml()}`;
+  return{key:'end'+S.players.length+S.guesses.length,html};
+}
+
+function view(){
+  if(!S.mode)return vHome();
+  const g=G();
+  if(!g){return{key:'load'+S.slow+S.gameLoaded,html:`${topBar(leaveBtn())}<div class="card"><p>${S.gameLoaded?'This game no longer exists.':S.slow?"Can't reach the game yet. Check your connection.":'Joining game…'}</p>${errHtml()}${S.mode==='client'&&S.conn==='failed'?'<button class="primary" data-act="retry">Try again</button>':''}<button data-act="home">Back</button></div>`}}
+  if(isNet()&&!S.players.some(p=>p.id===PID)&&g.phase!=='lobby'&&S.players.length)return{key:'out',html:`${topBar(leaveBtn())}<div class="card"><p>You're not in this game anymore.</p><button class="primary" data-act="rejoin">Rejoin as ${esc(S.name||'player')}</button></div>`};
+  return({lobby:vLobby,collect:vCollect,guess:vGuess,reveal:vReveal,end:vEnd}[g.phase]||vLobby)();
+}
+
+let mounted=null;
+function render(){
+  const v=view(),app=$('#app');
+  if(mounted===v.key&&v.live!=null&&$('#live')){$('#live').innerHTML=v.live;liveDraft();banner();return}
+  mounted=v.key;app.innerHTML=v.html;liveDraft();banner();
+}
+function liveDraft(){
+  if(!$('#draft'))return;
+  const cnt=$('#cnt');if(cnt)cnt.textContent=S.draft.length+'/'+MAXLEN;
+  const b=$('#submitbtn');if(b)b.disabled=!S.draft.trim();
+}
+
+
+/* ---------- events ---------- */
+document.addEventListener('input',e=>{
+  const id=e.target.id;
+  if(id==='name')S.name=e.target.value;
+  else if(id==='joincode')S.joinCode=e.target.value.toUpperCase();
+  else if(id==='addname')S.addName=e.target.value;
+  else if(id==='topicin')S.topicDraft=e.target.value;
+  else if(id==='draft'){S.draft=e.target.value;liveDraft()}
+});
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Enter')return;
+  if(e.target.id==='addname'){e.preventDefault();addLocalPlayer()}
+  else if(e.target.id==='topicin'){e.preventDefault();setTopic()}
+  else if(e.target.id==='joincode'){e.preventDefault();joinGame(S.joinCode)}
+});
+function setTopic(){const t=S.topicDraft.trim().slice(0,90);if(!t)return;S.topicDraft='';store.update(base(),{topic:t})}
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-act]');if(!b||b.disabled)return;
+  const a=b.dataset.act,arg=b.dataset.arg,g=G();
+  if(a!=='leave')S.leaveArm=false;
+  switch(a){
+    case'host':hostNew();break;
+    case'resume':if(saveName()||S.name)resumeHosting();break;
+    case'join':joinGame(S.joinCode);break;
+    case'local':startLocal(false);break;
+    case'leave':if(!S.leaveArm){S.leaveArm=true;mounted=null;render();setTimeout(()=>{if(S.leaveArm){S.leaveArm=false;mounted=null;render()}},3000);break}
+      if(S.mode==='client'&&g&&g.phase==='lobby')store.del(base()+'/players/'+PID);
+      if(S.mode==='local'&&g&&g.phase==='end')ls('wt_local',null);
+      exitGame();break;
+    case'home':exitGame();break;
+    case'retry':S.err='';NC.start(S.code);break;
+    case'rejoin':NC.send({t:'hello',pid:PID,name:S.name||'Player'});break;
+    case'addplayer':addLocalPlayer();break;
+    case'kick':store.del(base()+'/players/'+arg);break;
+    case'per':store.update(base(),{perPlayer:+arg});break;
+    case'rw':store.update(base(),{roundsWanted:+arg});break;
+    case'dbl':store.update(base(),{doubles:arg});break;
+    case'settopic':setTopic();break;
+    case'reroll':{const o=TOPICS.filter(x=>x!==g.topic);store.update(base(),{topic:o[Math.floor(Math.random()*o.length)]});break}
+    case'start':wakeLock();advance('lobby',0);break;
+    case'pick':S.me=arg;S.editing=!!(g.phase==='guess'&&guessOf(g.round,arg));S.sel=null;S.slot=null;S.draft='';mounted=null;render();window.scrollTo(0,0);break;
+    case'unpick':S.me=null;S.draft='';S.slot=null;S.sel=null;render();window.scrollTo(0,0);break;
+    case'savestory':saveStory();break;
+    case'editstory':{const k=+arg,s=S.stories.find(x=>x.pid===myId()&&x.k===k);S.slot=k;S.draft=s?.text||'';render();break}
+    case'edit':S.editing=true;render();break;
+    case'sel':S.sel=arg;render();break;
+    case'guess':castGuess();break;
+    case'skip':skipPlayer(arg);break;
+    case'forceadvance':advance(g.phase,g.round);break;
+    case'next':advance('reveal',g.round);window.scrollTo(0,0);break;
+    case'again':playAgain();break;
+  }
+});
+
+function banner(){
+  const el=$('#banner');if(!el)return;let h='';
+  if(S.mode==='host'){const n=NH.conns.size;
+    h=`<div class="banner host"><b>Keep this screen open — your phone is running the game.</b><span>${S.hostConn==='ok'?`Game code ${esc(S.code)} · ${n} other phone${n===1?'':'s'} connected`:S.hostConn==='connecting'?'Starting the game…':'Lost the connection. Reconnecting…'}</span></div>`}
+  else if(S.mode==='client'&&S.conn!=='ok'&&S.conn!=='failed')h=`<div class="banner">${S.conn==='connecting'?'Connecting to the host…':'Reconnecting…'}</div>`;
+  el.innerHTML=h;
+}
+
+/* ---------- boot ---------- */
+(function boot(){
+  const mode=ls('wt_mode');
+  if(mode==='local'){LocalMem.load();if(LocalMem.data['games/LOCAL'])watchGame('LOCAL','local')}
+  else if(mode==='host'&&HAS_PEER){resumeHosting()}
+  else if(mode==='client'&&HAS_PEER){const c=ls('wt_code');if(c&&S.name){ClientMem.data={};watchGame(c,'client');NC.start(c)}}
+  render();
+})();
+</script>
+</body>
+</html>
